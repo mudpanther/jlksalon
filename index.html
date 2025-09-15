@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JLK Salon Crush</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #f5f5f5, #e8e8e8);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .logo {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #c8a882;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 5px;
+        }
+
+        .tagline {
+            font-size: 1.1em;
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 20px;
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .score-item {
+            background: linear-gradient(135deg, #c8a882, #b8986f);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-gap: 3px;
+            background: #ddd;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            width: 35px;
+            height: 35px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            font-size: 1.8em;
+            transition: all 0.2s ease;
+            position: relative;
+            border: 2px solid transparent;
+            user-select: none;
+        }
+
+        .cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .cell.dragging {
+            opacity: 0.5;
+            transform: scale(1.1);
+            z-index: 1000;
+            cursor: grabbing;
+        }
+
+        .cell.drag-over {
+            border-color: #c8a882;
+            background: #f9f7f4;
+            transform: scale(1.1);
+        }
+
+        .cell.matched {
+            animation: match-pop 0.5s ease;
+        }
+
+        @keyframes match-pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); background: #ffeb3b; }
+            100% { transform: scale(0); }
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #c8a882, #b8986f);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            margin: 0 5px;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 350px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-title {
+            font-size: 1.5em;
+            color: #c8a882;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .modal-text {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .review-btn {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            color: white;
+            text-decoration: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            display: inline-block;
+            margin: 10px;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .review-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .objective {
+            background: #f8f8f8;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+        }
+
+        .salon-info {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #888;
+        }
+
+        .celebration {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            animation: celebrate 2s ease;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        @keyframes celebrate {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            50% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">JLK SALON CRUSH</div>
+        <div class="tagline">New City's Premier Hair Salon Experience</div>
+    </div>
+
+    <div class="game-container">
+        <div class="objective">
+            Drag and drop salon items to match 3+ in a row! Unlock special rewards and discover why JLK Salon is Rockland County's favorite!
+        </div>
+
+        <div class="score-board">
+            <div class="score-item">Score: <span id="score">0</span></div>
+            <div class="score-item">Level: <span id="level">1</span></div>
+            <div class="score-item">Moves: <span id="moves">20</span></div>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button class="btn" onclick="resetGame()">New Game</button>
+            <button class="btn" onclick="showHint()">Hint</button>
+            <a href="https://www.facebook.com/jlksalon" target="_blank" class="btn" style="background: linear-gradient(135deg, #1877f2, #166fe5); text-decoration: none; padding: 8px 12px; font-size: 0.9em;">
+                📘 FB
+            </a>
+        </div>
+    </div>
+
+    <div class="salon-info">
+        <strong>JLK Salon</strong> • 135 Maple Avenue, New City, NY<br>
+        Hair Styling • Color • Bridal • Extensions • Keratin Treatments<br>
+        Open M-Sat 10am-7pm • Sun 11am-7pm<br>
+        <div style="margin-top: 8px;">
+            <a href="https://www.jlksalon.com/" target="_blank" style="color: #c8a882; text-decoration: none; margin-right: 15px;">🌐 Website</a>
+            <a href="https://www.facebook.com/jlksalon" target="_blank" style="color: #1877f2; text-decoration: none;">📘 Facebook</a>
+        </div>
+    </div>
+
+    <!-- Achievement Modal -->
+    <div class="modal" id="achievementModal">
+        <div class="modal-content">
+            <div class="modal-title">🎉 Congratulations!</div>
+            <div class="modal-text" id="achievementText"></div>
+            <a href="https://www.google.com/search?q=JLK+Salon+New+City+NY+reviews" target="_blank" class="review-btn">
+                ⭐ Leave a Google Review
+            </a>
+            <a href="https://www.facebook.com/jlksalon" target="_blank" class="review-btn" style="background: linear-gradient(135deg, #1877f2, #166fe5);">
+                👍 Visit Our Facebook
+            </a>
+            <button class="btn" onclick="closeModal()">Continue Playing</button>
+        </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div class="modal" id="levelModal">
+        <div class="modal-content">
+            <div class="modal-title">✨ Level Complete!</div>
+            <div class="modal-text">
+                Amazing! You've experienced the JLK difference!<br><br>
+                Just like how we perfect every hairstyle, you've mastered this level!<br>
+                Share your JLK experience with others!
+            </div>
+            <a href="https://www.jlksalon.com/" target="_blank" class="review-btn">
+                🌟 Visit Our Website
+            </a>
+            <a href="https://www.facebook.com/jlksalon" target="_blank" class="review-btn" style="background: linear-gradient(135deg, #1877f2, #166fe5);">
+                📱 Follow Us on Facebook
+            </a>
+            <button class="btn" onclick="nextLevel()">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        // Salon-themed game pieces
+        const salonItems = ['💇‍♀️', '💄', '💅', '✂️', '🎀', '💎', '🌟', '💫'];
+        const itemNames = {
+            '💇‍♀️': 'Hair Styling',
+            '💄': 'Makeup',
+            '💅': 'Nail Care', 
+            '✂️': 'Hair Cut',
+            '🎀': 'Hair Accessory',
+            '💎': 'Premium Service',
+            '🌟': 'JLK Special',
+            '💫': 'Bridal Package'
+        };
+
+        let gameState = {
+            board: [],
+            score: 0,
+            level: 1,
+            moves: 20,
+            boardSize: 8,
+            targetScore: 1000,
+            draggedCell: null,
+            draggedIndex: null
+        };
+
+        let achievements = {
+            firstMatch: false,
+            combo5: false,
+            level5: false,
+            highScore: false
+        };
+
+        function initGame() {
+            createBoard();
+            updateDisplay();
+        }
+
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            gameState.board = [];
+
+            for (let i = 0; i < gameState.boardSize * gameState.boardSize; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.index = i;
+                cell.draggable = true;
+                
+                const randomItem = salonItems[Math.floor(Math.random() * salonItems.length)];
+                cell.textContent = randomItem;
+                cell.title = itemNames[randomItem];
+                
+                // Add drag and drop event listeners
+                cell.addEventListener('dragstart', handleDragStart);
+                cell.addEventListener('dragover', handleDragOver);
+                cell.addEventListener('dragenter', handleDragEnter);
+                cell.addEventListener('dragleave', handleDragLeave);
+                cell.addEventListener('drop', handleDrop);
+                cell.addEventListener('dragend', handleDragEnd);
+                
+                board.appendChild(cell);
+                gameState.board.push(randomItem);
+            }
+
+            // Ensure no initial matches
+            removeInitialMatches();
+        }
+
+        function removeInitialMatches() {
+            let hasMatches = true;
+            while (hasMatches) {
+                hasMatches = false;
+                for (let i = 0; i < gameState.board.length; i++) {
+                    const matches = findMatches(i);
+                    if (matches.length >= 3) {
+                        // Replace with random different item
+                        const currentItem = gameState.board[i];
+                        let newItem;
+                        do {
+                            newItem = salonItems[Math.floor(Math.random() * salonItems.length)];
+                        } while (newItem === currentItem);
+                        
+                        gameState.board[i] = newItem;
+                        document.querySelector(`[data-index="${i}"]`).textContent = newItem;
+                        hasMatches = true;
+                    }
+                }
+            }
+        }
+
+        // Drag and Drop Handlers
+        function handleDragStart(e) {
+            const index = parseInt(e.target.dataset.index);
+            gameState.draggedCell = e.target;
+            gameState.draggedIndex = index;
+            
+            e.target.classList.add('dragging');
+            
+            // Set drag data
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', e.target.outerHTML);
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function handleDragEnter(e) {
+            e.preventDefault();
+            if (e.target.classList.contains('cell') && e.target !== gameState.draggedCell) {
+                e.target.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(e) {
+            if (e.target.classList.contains('cell')) {
+                e.target.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            
+            if (e.target.classList.contains('cell') && e.target !== gameState.draggedCell) {
+                const targetIndex = parseInt(e.target.dataset.index);
+                
+                // Check if cells are adjacent
+                if (areAdjacent(gameState.draggedIndex, targetIndex)) {
+                    // Perform swap
+                    swapCells(gameState.draggedIndex, targetIndex);
+                    
+                    // Check for matches
+                    const matches1 = findMatches(gameState.draggedIndex);
+                    const matches2 = findMatches(targetIndex);
+                    
+                    if (matches1.length >= 3 || matches2.length >= 3) {
+                        // Valid move
+                        gameState.moves--;
+                        processMatches();
+                        
+                        if (!achievements.firstMatch) {
+                            achievements.firstMatch = true;
+                            showAchievement("First match! You're getting the hang of the JLK style!");
+                        }
+                    } else {
+                        // Invalid move - swap back
+                        swapCells(gameState.draggedIndex, targetIndex);
+                    }
+                }
+            }
+            
+            // Clean up
+            e.target.classList.remove('drag-over');
+        }
+
+        function handleDragEnd(e) {
+            // Clean up all drag-related classes
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('dragging', 'drag-over');
+            });
+            
+            gameState.draggedCell = null;
+            gameState.draggedIndex = null;
+        }
+
+        function areAdjacent(index1, index2) {
+            const row1 = Math.floor(index1 / gameState.boardSize);
+            const col1 = index1 % gameState.boardSize;
+            const row2 = Math.floor(index2 / gameState.boardSize);
+            const col2 = index2 % gameState.boardSize;
+            
+            return (Math.abs(row1 - row2) === 1 && col1 === col2) ||
+                   (Math.abs(col1 - col2) === 1 && row1 === row2);
+        }
+
+        function swapCells(index1, index2) {
+            const temp = gameState.board[index1];
+            gameState.board[index1] = gameState.board[index2];
+            gameState.board[index2] = temp;
+            
+            // Update display
+            const cell1 = document.querySelector(`[data-index="${index1}"]`);
+            const cell2 = document.querySelector(`[data-index="${index2}"]`);
+            
+            cell1.textContent = gameState.board[index1];
+            cell2.textContent = gameState.board[index2];
+            cell1.title = itemNames[gameState.board[index1]];
+            cell2.title = itemNames[gameState.board[index2]];
+        }
+
+        function findMatches(index) {
+            const item = gameState.board[index];
+            const row = Math.floor(index / gameState.boardSize);
+            const col = index % gameState.boardSize;
+            let matches = [index];
+            
+            // Check horizontal
+            let left = col - 1;
+            while (left >= 0 && gameState.board[row * gameState.boardSize + left] === item) {
+                matches.push(row * gameState.boardSize + left);
+                left--;
+            }
+            
+            let right = col + 1;
+            while (right < gameState.boardSize && gameState.board[row * gameState.boardSize + right] === item) {
+                matches.push(row * gameState.boardSize + right);
+                right++;
+            }
+            
+            if (matches.length >= 3) return matches;
+            
+            // Reset and check vertical
+            matches = [index];
+            let up = row - 1;
+            while (up >= 0 && gameState.board[up * gameState.boardSize + col] === item) {
+                matches.push(up * gameState.boardSize + col);
+                up--;
+            }
+            
+            let down = row + 1;
+            while (down < gameState.boardSize && gameState.board[down * gameState.boardSize + col] === item) {
+                matches.push(down * gameState.boardSize + col);
+                down++;
+            }
+            
+            return matches.length >= 3 ? matches : [];
+        }
+
+        function processMatches() {
+            let allMatches = new Set();
+            let foundMatches = false;
+            
+            for (let i = 0; i < gameState.board.length; i++) {
+                const matches = findMatches(i);
+                if (matches.length >= 3) {
+                    matches.forEach(match => allMatches.add(match));
+                    foundMatches = true;
+                }
+            }
+            
+            if (foundMatches) {
+                // Animate matched cells
+                allMatches.forEach(index => {
+                    const cell = document.querySelector(`[data-index="${index}"]`);
+                    cell.classList.add('matched');
+                });
+                
+                // Calculate score
+                const matchCount = allMatches.size;
+                let points = matchCount * 100;
+                if (matchCount >= 5) {
+                    points *= 2;
+                    if (!achievements.combo5) {
+                        achievements.combo5 = true;
+                        showAchievement("Amazing combo! Just like our expert stylists' precision!");
+                    }
+                    showCelebration('🔥');
+                }
+                
+                gameState.score += points;
+                
+                // Remove matched items after animation
+                setTimeout(() => {
+                    allMatches.forEach(index => {
+                        gameState.board[index] = null;
+                    });
+                    
+                    dropItems();
+                    fillEmptySpaces();
+                    
+                    // Check for more matches
+                    setTimeout(() => processMatches(), 300);
+                }, 500);
+            } else {
+                // Check game state
+                checkGameState();
+            }
+            
+            updateDisplay();
+        }
+
+        function dropItems() {
+            for (let col = 0; col < gameState.boardSize; col++) {
+                for (let row = gameState.boardSize - 1; row >= 0; row--) {
+                    const index = row * gameState.boardSize + col;
+                    if (gameState.board[index] === null) {
+                        // Find item above to drop down
+                        for (let r = row - 1; r >= 0; r--) {
+                            const aboveIndex = r * gameState.boardSize + col;
+                            if (gameState.board[aboveIndex] !== null) {
+                                gameState.board[index] = gameState.board[aboveIndex];
+                                gameState.board[aboveIndex] = null;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function fillEmptySpaces() {
+            for (let i = 0; i < gameState.board.length; i++) {
+                if (gameState.board[i] === null) {
+                    gameState.board[i] = salonItems[Math.floor(Math.random() * salonItems.length)];
+                }
+                
+                const cell = document.querySelector(`[data-index="${i}"]`);
+                cell.textContent = gameState.board[i];
+                cell.title = itemNames[gameState.board[i]];
+                cell.classList.remove('matched');
+            }
+        }
+
+        function clearSelection() {
+            gameState.selectedCells.forEach(index => {
+                const cell = document.querySelector(`[data-index="${index}"]`);
+                cell.classList.remove('selected');
+            });
+            gameState.selectedCells = [];
+        }
+
+        function checkGameState() {
+            if (gameState.score >= gameState.targetScore) {
+                // Level complete!
+                showModal('levelModal');
+                
+                if (gameState.level === 5 && !achievements.level5) {
+                    achievements.level5 = true;
+                    showAchievement("Level 5 master! You deserve VIP treatment at JLK!");
+                }
+            } else if (gameState.moves <= 0) {
+                // Game over
+                if (gameState.score > 2000 && !achievements.highScore) {
+                    achievements.highScore = true;
+                    showAchievement("High score achiever! Book your appointment at JLK to celebrate!");
+                } else {
+                    alert(`Game Over! Final Score: ${gameState.score}\nCome visit JLK Salon for a real makeover!`);
+                }
+                resetGame();
+            }
+        }
+
+        function nextLevel() {
+            gameState.level++;
+            gameState.moves = Math.max(15, 25 - gameState.level);
+            gameState.targetScore += 500 * gameState.level;
+            closeModal();
+            createBoard();
+            updateDisplay();
+            showCelebration('⬆️');
+        }
+
+        function resetGame() {
+            gameState.score = 0;
+            gameState.level = 1;
+            gameState.moves = 20;
+            gameState.targetScore = 1000;
+            gameState.draggedCell = null;
+            gameState.draggedIndex = null;
+            createBoard();
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('level').textContent = gameState.level;
+            document.getElementById('moves').textContent = gameState.moves;
+        }
+
+        function showHint() {
+            // Find a possible match
+            for (let i = 0; i < gameState.board.length; i++) {
+                for (let j = i + 1; j < gameState.board.length; j++) {
+                    if (areAdjacent(i, j)) {
+                        // Simulate swap
+                        swapCells(i, j);
+                        const matches1 = findMatches(i);
+                        const matches2 = findMatches(j);
+                        
+                        if (matches1.length >= 3 || matches2.length >= 3) {
+                            // Found hint - highlight cells briefly
+                            const cell1 = document.querySelector(`[data-index="${i}"]`);
+                            const cell2 = document.querySelector(`[data-index="${j}"]`);
+                            
+                            cell1.style.border = '3px solid #ff9800';
+                            cell2.style.border = '3px solid #ff9800';
+                            
+                            setTimeout(() => {
+                                cell1.style.border = '';
+                                cell2.style.border = '';
+                            }, 2000);
+                            
+                            // Swap back
+                            swapCells(i, j);
+                            return;
+                        } else {
+                            // Swap back
+                            swapCells(i, j);
+                        }
+                    }
+                }
+            }
+        }
+
+        function showAchievement(text) {
+            document.getElementById('achievementText').textContent = text;
+            showModal('achievementModal');
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.querySelector('.modal[style*="flex"]').style.display = 'none';
+        }
+
+        function showCelebration(emoji) {
+            const celebration = document.createElement('div');
+            celebration.className = 'celebration';
+            celebration.textContent = emoji;
+            document.body.appendChild(celebration);
+            
+            setTimeout(() => {
+                document.body.removeChild(celebration);
+            }, 2000);
+        }
+
+        // Initialize game when page loads
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
